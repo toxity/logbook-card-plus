@@ -456,3 +456,14 @@ describe('a config without the options is not affected', () => {
     ]);
   });
 });
+
+test.each(['60', 'one minute'])('refuses the text %o as minimal_duration of an entity', minimal_duration => {
+  const card = document.createElement('multiple-logbook-card') as any;
+  const config = { entities: [{ entity: 'light.a', minimal_duration }] };
+  expect(() => card.setConfig(config)).toThrow('minimal_duration must be a positive integer (light.a)');
+});
+
+test.each([undefined, null, 0, 1.5])('accepts %o as minimal_duration of an entity', minimal_duration => {
+  const card = document.createElement('multiple-logbook-card') as any;
+  expect(() => card.setConfig({ entities: [{ entity: 'light.a', minimal_duration }] })).not.toThrow();
+});

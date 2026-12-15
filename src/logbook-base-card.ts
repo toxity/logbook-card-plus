@@ -57,6 +57,10 @@ export abstract class LogbookBaseCard extends LitElement {
   protected _handleAction(ev: ActionHandlerEvent): void {
     if (this.hass && ev.detail.action && !!ev.target && ev.target['entity']) {
       const { tap_action, hold_action, double_tap_action } = this.config;
+      // `handleAction` opens more-info for a hold that has no action.
+      if (ev.detail.action === 'hold' && !hold_action) {
+        return;
+      }
       const actionConfig = { entity: ev.target['entity'], tap_action, hold_action, double_tap_action };
       handleAction(this, this.hass, actionConfig, ev.detail.action);
     }
@@ -344,6 +348,12 @@ export abstract class LogbookBaseCard extends LitElement {
   }
 
   protected renderEntity(entity: string, name: string, config: LogbookCardConfigBase): TemplateResult {
+    // No actions on automations: a toggle would turn the automation off.
+    if (entity.startsWith('automation.')) {
+      return html`
+        <span>${name}</span>
+      `;
+    }
     return html`
       <span
         class="entity"

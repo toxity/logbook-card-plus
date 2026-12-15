@@ -63,7 +63,10 @@ export class MultipleLogbookCard extends LogbookBaseCard {
       throw new Error(localize('multiple_logbook_card.missing_entities'));
     }
 
-    for (const { entity, max_items } of config.entities) {
+    for (const { entity, max_items, minimal_duration } of config.entities) {
+      if (minimal_duration != null && typeof minimal_duration !== 'number') {
+        throw new Error(`${localize('common.invalid_minimal_duration')} (${entity})`);
+      }
       if (max_items !== undefined && !Number.isInteger(max_items)) {
         throw new Error(`${localize('common.invalid_max_items')} (${entity})`);
       }
