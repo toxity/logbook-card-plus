@@ -5,9 +5,21 @@ This is a fork of [royto/logbook-card](https://github.com/royto/logbook-card) 2.
 ## What differs from upstream
 
 - HACS name is "Logbook Card Plus" (`hacs.json`). The file name and the card types are the same as upstream (`custom:logbook-card`, `custom:multiple-logbook-card`), so existing configs keep working. Don't install it next to the original Logbook Card: both define the same elements and clash.
+- The visual editor is Home Assistant's own form (`getConfigForm()`, see Visual editor) instead of a custom element built on the deprecated `@material/mwc-*`. The multiple card has a visual editor too; upstream has none for it.
+- `tap_action`, `hold_action` and `double_tap_action` work. Upstream ignores them and always opens more-info.
 - `npm test` turns off Node's built-in `localStorage` (see Develop).
 
 Per-release changes are in [CHANGELOG.md](CHANGELOG.md).
+
+## Visual editor
+
+`src/config-form.ts` describes the form of both cards. Home Assistant renders it and merges each change into the config, so options that aren't in the form stay as they are.
+
+- Every option must be in the form or in the YAML-only lists of that file (`YAML_ONLY_OPTIONS`, `MULTIPLE_YAML_ONLY_OPTIONS`). A test reads the option names from the sources and fails when one is missing.
+- YAML-only in both cards: `separator_style`, `duration.labels`, `hold_action`, `double_tap_action`, and the deprecated `history` and `duration_labels`. Also `state_map`, `hidden_state`, `attributes` and `custom_log_map`: per card in the single card, per entity in the multiple card.
+- The multiple card's `entities` use an `object` selector, shown as a list where entities can be added, removed, reordered and swapped. An `entity` selector with `multiple` handles only plain ids, and the entries are objects. The list keeps an entry's other options (`label`, `state_map`, ...), which stay YAML-only. It needs Home Assistant 2025.7 or newer; older versions show a YAML box instead.
+- The tap action list leaves out `perform-action` and `assist`, because custom-card-helpers 1.8 can't run them.
+- Texts are in the `editor` section of `src/localize/languages/*.json`, with English as the fallback.
 
 ## Develop
 
@@ -15,7 +27,7 @@ Per-release changes are in [CHANGELOG.md](CHANGELOG.md).
 - `npm install`
 - `npm run rollup` builds `dist/logbook-card.js`. `npm run build` also runs eslint first; the eslint setup is old and may complain.
 - `npm test` runs vitest once. It sets `NODE_OPTIONS=--no-experimental-webstorage`, because on Node 25 Node's own `localStorage` shadows jsdom's and the localize tests fail.
-- Tests cover history, custom logs, config helpers and localize. There are no tests for rendering or the editor, so new features should come with their own.
+- Tests cover history, custom logs, config helpers, localize, the editor's form and the tap actions. There are no tests for rendering, and none that show the form in Home Assistant, so new features should come with their own.
 
 ## Release
 
@@ -29,7 +41,6 @@ Per-release changes are in [CHANGELOG.md](CHANGELOG.md).
 
 Ordered roughly by effort. Nothing here is decided yet.
 
-- Replace the editor (`src/editor.ts`, deprecated `@material/mwc-*`) with HA's built-in form through `getConfigForm()`. Nested options (`state_map`, `hidden_state`) stay YAML-only, as now. This also removes the mwc dependencies.
 - Per-entity `minimal_duration` (upstream issue #155).
 - Custom logs: show the trigger's friendly name instead of its entity_id, and don't repeat the automation name after the label.
 - Per-entity item limit.
