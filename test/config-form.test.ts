@@ -59,10 +59,13 @@ const editInForm = (config: Config, path: string[], value: unknown): Config => {
   return edited;
 };
 
-/** Editing one item of an `object` selector: `ha-selector-object.ts` runs a form on the item and replaces it. */
+/**
+ * Editing one item of an `object` selector: `ha-selector-object.ts` runs a form on the item and replaces it. A cleared
+ * field stays in the item as `undefined` (until it is saved as JSON), and the card gets it like that for the preview.
+ */
 const editListItem = (config: Config, list: string, index: number, key: string, value: unknown): Config => {
   const items = config[list].concat();
-  items[index] = editInForm(items[index], [key], value);
+  items[index] = { ...items[index], [key]: value };
   return editInForm(config, [list], items);
 };
 
@@ -125,7 +128,10 @@ const fullConfigs: Record<string, Config> = {
   },
   'multiple-logbook-card': {
     type: 'custom:multiple-logbook-card',
-    entities: [{ entity: 'light.kitchen', label: 'Kitchen', ...perEntityOptions }, { entity: 'light.bedroom' }],
+    entities: [
+      { entity: 'light.kitchen', label: 'Kitchen', minimal_duration: 10, max_items: 5, ...perEntityOptions },
+      { entity: 'light.bedroom' },
+    ],
     ...commonConfig,
     show_history: true,
   },
@@ -282,7 +288,49 @@ describe('multiple-logbook-card entities list', () => {
   test('uses a list of objects, showing the entity', () => {
     expect(selector.multiple).toBe(true);
     expect(selector.label_field).toBe('entity');
-    expect(Object.keys(selector.fields)).toEqual(['entity']);
+    expect(Object.keys(selector.fields)).toEqual(['entity', 'minimal_duration', 'max_items']);
+  });
+
+  test('every field has a helper', () => {
+    for (const [key, field] of Object.entries<any>(selector.fields)) {
+      expect(field.description, key).toBeTruthy();
+    }
+  });
+
+  test('the limits are optional numbers that allow every value with a meaning', () => {
+    expect(selector.fields.minimal_duration.selector.number).toMatchObject({ min: 0, step: 1 });
+    expect(selector.fields.max_items.selector.number).toMatchObject({ min: -1, step: 1 });
+    for (const key of ['minimal_duration', 'max_items']) {
+      expect(selector.fields[key].required).toBeFalsy();
+      // `ha-selector-object.ts` writes defaults to the added entities, where they would replace the card's options.
+      expect(selector.fields[key]).not.toHaveProperty('default');
+    }
+  });
+
+  test.each([
+    ['minimal_duration', 0],
+    ['minimal_duration', 30],
+    ['max_items', 3],
+    ['max_items', -1],
+  ])('setting %s to %i changes only that option of that entity', (key, value) => {
+    for (const index of [0, 1]) {
+      const edited = editListItem(config, 'entities', index, key, value);
+      const expected = clone(config);
+      expected.entities[index][key] = value;
+      expect(edited).toEqual(expected);
+      expect(setConfig(multipleCard, edited).config.entities[index][key]).toBe(value);
+    }
+  });
+
+  test.each(['minimal_duration', 'max_items'])('%s of an entity can be cleared', key => {
+    const edited = editListItem(config, 'entities', 0, key, undefined);
+    expect(setConfig(multipleCard, edited).config.entities[0][key]).toBeUndefined();
+    expect(clone(edited)).toEqual(without(config, ['entities', '0', key]));
+  });
+
+  test('moving an entity keeps its options', () => {
+    const edited = editInForm(config, ['entities'], [...config.entities].reverse());
+    expect(setConfig(multipleCard, edited).config.entities[1]).toMatchObject({ minimal_duration: 10, max_items: 5 });
   });
 
   test('changing the entity keeps its other options and the other entities', () => {

@@ -194,6 +194,17 @@ export const getMultipleLogbookCardForm = (): LovelaceConfigForm => ({
               required: true,
               selector: { entity: {} },
             },
+            // No `default` here: Home Assistant would write it to every entity added in the editor.
+            minimal_duration: {
+              label: translate('minimal_duration_label'),
+              description: translate('entities_minimal_duration_helper'),
+              selector: integer('minimal_duration', 0, 's').selector,
+            },
+            max_items: {
+              label: translate('max_items_label'),
+              description: translate('entities_max_items_helper'),
+              selector: integer('max_items', -1).selector,
+            },
           },
         },
       },

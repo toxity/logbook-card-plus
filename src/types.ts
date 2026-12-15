@@ -39,6 +39,8 @@ export interface EntityCardConfig {
   custom_logs?: boolean;
   custom_log_map?: Array<CustomLogMapConfig>;
   show_history?: boolean;
+  minimal_duration?: number;
+  max_items?: number;
 }
 
 export interface LogbookCardConfig extends LogbookCardConfigBase, EntityCardConfig {}

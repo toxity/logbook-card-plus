@@ -31,6 +31,8 @@
     "entity_label": "Entity",
     "entities_label": "Entities",
     "entities_entity_helper": "The other options of this entity (label, state_map, ...) are kept. Change them in the code editor",
+    "entities_minimal_duration_helper": "Replaces the card's minimal duration for this entity. 0 displays every event. Leave empty to use the card's",
+    "entities_max_items_helper": "Display only the newest events of this entity. The card's max items still applies to the whole list. Leave empty for no limit",
     "title_label": "Title",
     "hours_to_show_label": "Hours to show",
     "hours_to_show_helper": "Replaces the deprecated history option (days) when both are set",

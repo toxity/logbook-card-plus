@@ -23,6 +23,13 @@ import { addCustomCard } from './ha/custom-card';
 import { localize } from './localize/localize';
 import { calculateStartDate, dayToHours } from './date-helpers';
 
+const byStart = (a: HistoryOrCustomLogEvent, b: HistoryOrCustomLogEvent): number =>
+  a.start.valueOf() - b.start.valueOf();
+
+/** The events beyond the newest `maxItems`. As for the card's own `max_items`, 0 or less means no limit. */
+const beyondNewest = (events: HistoryOrCustomLogEvent[], maxItems: number | undefined): HistoryOrCustomLogEvent[] =>
+  maxItems && maxItems > 0 ? [...events].sort(byStart).slice(0, -maxItems) : [];
+
 addCustomCard(
   'multiple-logbook-card',
   'Multiple entity Logbook Card',
@@ -68,6 +75,12 @@ export class MultipleLogbookCard extends LogbookBaseCard {
       throw new Error(localize('multiple_logbook_card.missing_entities'));
     }
 
+    for (const { entity, max_items } of config.entities) {
+      if (max_items !== undefined && !Number.isInteger(max_items)) {
+        throw new Error(`${localize('common.invalid_max_items')} (${entity})`);
+      }
+    }
+
     //Check for attributes / states / hidden_state
 
     this.config = {
@@ -93,6 +106,8 @@ export class MultipleLogbookCard extends LogbookBaseCard {
         custom_logs: e.custom_logs,
         custom_log_map: e.custom_log_map,
         show_history: e.show_history,
+        minimal_duration: e.minimal_duration,
+        max_items: e.max_items,
       })),
       show: { ...DEFAULT_SHOW, ...config.show },
       duration: toDurationConfig(config.duration),
@@ -123,7 +138,7 @@ export class MultipleLogbookCard extends LogbookBaseCard {
             hidden_state_regexp: toHiddenRegex(entity.hidden_state),
             state_map: toStateMapRegex(entity.state_map),
             date_format: this.config.date_format,
-            minimal_duration: this.config.minimal_duration,
+            minimal_duration: entity.minimal_duration ?? this.config.minimal_duration,
             show_history: entity.show_history ?? this.config.show_history ?? true,
           };
           const promise = getHistory(this.hass, entityConfig, startDate);
@@ -140,7 +155,16 @@ export class MultipleLogbookCard extends LogbookBaseCard {
         }
 
         Promise.all([...historyPromises, ...customLogsPromises]).then(history => {
-          let allHistory = history.flat().sort((a, b) => a.start.valueOf() - b.start.valueOf());
+          // `history` holds the state changes of each entity, then the custom logs of each entity, in the same order.
+          const dropped = new Set(
+            existingEntities.flatMap((entity, i) =>
+              beyondNewest([...history[i], ...history[i + existingEntities.length]], entity.max_items),
+            ),
+          );
+          let allHistory = history
+            .flat()
+            .filter(event => !dropped.has(event))
+            .sort(byStart);
 
           if (this.config?.desc) {
             allHistory = allHistory.reverse();

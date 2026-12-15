@@ -8,6 +8,7 @@ This is a fork of [royto/logbook-card](https://github.com/royto/logbook-card) 2.
 - The visual editor is Home Assistant's own form (`getConfigForm()`, see Visual editor) instead of a custom element built on the deprecated `@material/mwc-*`. The multiple card has a visual editor too; upstream has none for it.
 - `tap_action`, `hold_action` and `double_tap_action` work. Upstream ignores them and always opens more-info.
 - In the multiple card, `show_history` on an entity works and wins over the card's own. Upstream ignores it.
+- In the multiple card, an entity can have its own `minimal_duration` (replaces the card's, `0` turns it off; upstream issue #155) and `max_items` (an extra limit, applied before the card's). See the entity options in the [README](README.md#entity-object).
 - `npm test` turns off Node's built-in `localStorage` (see Develop).
 
 Per-release changes are in [CHANGELOG.md](CHANGELOG.md).
@@ -18,7 +19,7 @@ Per-release changes are in [CHANGELOG.md](CHANGELOG.md).
 
 - Every option must be in the form or in the YAML-only lists of that file (`YAML_ONLY_OPTIONS`, `MULTIPLE_YAML_ONLY_OPTIONS`). A test reads the option names from the sources and fails when one is missing.
 - YAML-only in both cards: `separator_style`, `duration.labels`, `hold_action`, `double_tap_action`, and the deprecated `history` and `duration_labels`. Also `state_map`, `hidden_state`, `attributes` and `custom_log_map`: per card in the single card, per entity in the multiple card.
-- The multiple card's `entities` use an `object` selector, shown as a list where entities can be added, removed, reordered and swapped. An `entity` selector with `multiple` handles only plain ids, and the entries are objects. The list keeps an entry's other options (`label`, `state_map`, ...), which stay YAML-only. It needs Home Assistant 2025.7 or newer; older versions show a YAML box instead.
+- The multiple card's `entities` use an `object` selector, shown as a list where entities can be added, removed, reordered and swapped. An `entity` selector with `multiple` handles only plain ids, and the entries are objects. An entry's form has `entity`, `minimal_duration` and `max_items`. Its other options (`label`, `state_map`, ...) stay YAML-only, and the list keeps them. Don't give these fields a `default`: Home Assistant would write it to every added entity, where it would replace the card's value. It needs Home Assistant 2025.7 or newer; older versions show a YAML box instead.
 - The tap action list leaves out `perform-action` and `assist`, because custom-card-helpers 1.8 can't run them.
 - Texts are in the `editor` section of `src/localize/languages/*.json`, with English as the fallback.
 
@@ -28,7 +29,7 @@ Per-release changes are in [CHANGELOG.md](CHANGELOG.md).
 - `npm install`
 - `npm run rollup` builds `dist/logbook-card.js`. `npm run build` also runs eslint first; the eslint setup is old and may complain.
 - `npm test` runs vitest once. It sets `NODE_OPTIONS=--no-experimental-webstorage`, because on Node 25 Node's own `localStorage` shadows jsdom's and the localize tests fail.
-- Tests cover history, custom logs, config helpers, localize, the editor's form and the tap actions. There are no tests for rendering, and none that show the form in Home Assistant, so new features should come with their own.
+- Tests cover history, custom logs, config helpers, localize, the editor's form, the tap actions, and the multiple card's per-entity options from the API response to the list of lines (`test/multiple-entity-limits.test.ts`, with a mocked `hass.callApi`; a good base for new data tests). Rendering is barely tested, and no test shows the form in Home Assistant, so new features should come with their own.
 
 ## Release
 
@@ -42,9 +43,7 @@ Per-release changes are in [CHANGELOG.md](CHANGELOG.md).
 
 Ordered roughly by effort. Nothing here is decided yet.
 
-- Per-entity `minimal_duration` (upstream issue #155).
 - Custom logs: show the trigger's friendly name instead of its entity_id, and don't repeat the automation name after the label.
-- Per-entity item limit.
 - Merge consecutive entries by label, not only by raw state (e.g. washing / rinsing / spinning → one "Washing" entry).
 - Entities from an area or label instead of a hand-written list (upstream issue #118).
 - Harder: open the event details (who or what caused a change) on click, as HA's built-in Activity card does. This needs the logbook API instead of history for those lines.

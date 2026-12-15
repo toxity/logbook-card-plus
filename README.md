@@ -138,6 +138,24 @@ the `custom:multiple-logbook-card` card has been introduce in v2.0.0.
 | show_history      | boolean                                                   | optional     | v2.0    |            | true    | Display entity logbook event                                                                                             |
 | state_map         | [state map object](#state-map-object)                     | optional     | v2.0    |            | []      | List of entity states to convert                                                                                         |
 | custom_log_map    | [custom log map object](#custom-log-map-object)           | optional     | v2.1    |            | []      | List of custom log to convert                                                                                            |
+| minimal_duration  | number (in seconds)                                       | optional     | v2.5.6-plus.2 |      |         | Replaces the card's `minimal_duration` for this entity. `0` turns the filter off. Without it, the card's value applies. Like the card's option, it doesn't filter custom logs |
+| max_items         | integer                                                   | optional     | v2.5.6-plus.2 |      |         | Keeps only the newest items of this entity, state changes and custom logs counted together, after its other filters. The card's `max_items` still applies to the whole list. No limit if missing, 0 or negative |
+
+##### Limits per entity
+
+Show every opening of the back door, even a short one, hide short motion, and keep frequent motion from pushing the thermostat out of the list:
+
+```yaml
+type: custom:multiple-logbook-card
+minimal_duration: 60
+max_items: 20
+entities:
+  - entity: binary_sensor.back_door
+    minimal_duration: 0
+  - entity: binary_sensor.motion
+    max_items: 8
+  - entity: climate.thermostat
+```
 
 #### State map object
 
