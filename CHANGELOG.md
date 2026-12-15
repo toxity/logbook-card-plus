@@ -2,6 +2,12 @@
 
 Logbook Card Plus releases. Upstream history before the fork: [royto/logbook-card releases](https://github.com/royto/logbook-card/releases).
 
+## 2.5.6-plus.4 (2026-12-15)
+
+### Fixed
+
+- With `minimal_duration`, entities whose attributes change often (climate, for example) show the full duration and the right start. Short rows of the same state were dropped before they were added up.
+
 ## 2.5.6-plus.3 (2026-12-14)
 
 ### Fixed
