@@ -1,6 +1,6 @@
 import { UnitName } from 'humanize-duration-ts';
 import { ShowConfiguration, SeparatorStyleConfig, DurationConfig } from './types';
-export const CARD_VERSION = '2.5.6-plus.2';
+export const CARD_VERSION = '2.5.6-plus.3';
 
 export const DEFAULT_SHOW: ShowConfiguration = {
   state: true,

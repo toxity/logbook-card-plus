@@ -2,6 +2,12 @@
 
 Logbook Card Plus releases. Upstream history before the fork: [royto/logbook-card releases](https://github.com/royto/logbook-card/releases).
 
+## 2.5.6-plus.3 (2026-12-14)
+
+### Fixed
+
+- `multiple-logbook-card` without a `title` no longer leaves an empty header above the list, so the first line sits 20 px higher.
+
 ## 2.5.6-plus.2 (2026-12-14)
 
 ### Before you update
