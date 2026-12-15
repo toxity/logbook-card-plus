@@ -107,6 +107,7 @@ the `custom:multiple-logbook-card` card has been introduce in v2.0.0.
 |-------------------|---------------------------------------------------|--------------|--------|------------|--------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
 | type              | string                                            | **required** | v2.0.0 |            | `custom:multiple-logbook-card` |                                                                                                                                              |
 | entities          | [entity config object](#entity-object)            | **required** | v2.0.0 |            |                                | List of entities with its configuration.                                                                                                     |
+| automations       | [automations object](#automations-object)         | optional     | v2.5.6-plus.2 |     |                                | Show when automations ran, by area                                                                                                           |
 | title             | string                                            | optional     | v2.0.0 |            |                                | Card title. Hidden if empty                                                                                                                  |
 | history           | integer                                           | optional     | v2.0.0 | v2.4.0     | 5                              | Numbers of days of history of the logbook                                                                                                    |
 | hours_to_show     | integer                                           | optional     | v2.4.0 |            | 120                            | Numbers of hours of history of the logbook                                                                                                   |
@@ -156,6 +157,36 @@ entities:
     max_items: 8
   - entity: climate.thermostat
 ```
+
+#### Automations object
+
+Only in `custom:multiple-logbook-card`. Adds a line each time an automation runs, with its name, a blue robot and the word "triggered". It doesn't say what triggered it.
+
+| Name       | Type     | Required | Since         | Default                   | Description                                                                                         |
+|------------|----------|----------|---------------|---------------------------|-----------------------------------------------------------------------------------------------------|
+| area       | string   | optional | v2.5.6-plus.2 |                           | Area id. Shows every automation assigned to this area in Home Assistant, including ones added later |
+| exclude    | string[] | optional | v2.5.6-plus.2 |                           | Automations to leave out. Wins over `include`                                                       |
+| include    | string[] | optional | v2.5.6-plus.2 |                           | More automations to show, for example ones without an area                                          |
+| icon       | string   | optional | v2.5.6-plus.2 | the automation's own icon | Icon for all of them                                                                                |
+| icon_color | string   | optional | v2.5.6-plus.2 | `blue`                    | Icon color for all of them: a Home Assistant color name or a CSS color                              |
+
+```yaml
+type: custom:multiple-logbook-card
+entities:
+  - entity: light.garage
+automations:
+  area: garage
+  exclude:
+    - automation.garage_motion_light_on
+  include:
+    - automation.back_door_open
+```
+
+- Without `area` and `include`, nothing is shown.
+- The automation itself must have the area (its settings in Home Assistant). Using devices of that area isn't enough.
+- Names come from Home Assistant. Rename the automation there to change its line.
+- Don't also list the automation in `entities` with `custom_logs: true`, or each run shows twice.
+- The card's `max_items` counts these lines, `minimal_duration` doesn't filter them.
 
 #### State map object
 

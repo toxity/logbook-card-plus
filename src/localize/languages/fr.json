@@ -1,6 +1,7 @@
 {
   "common": {
     "version": "Version",
+    "triggered": "déclenchée",
     "default_no_event": "aucun événement sur la période",
     "invalid_configuration": "Configuration invalide",
     "show_warning": "Afficher les warning",

@@ -1,6 +1,7 @@
 {
   "common": {
     "version": "Versjon",
+    "triggered": "utløst",
     "invalid_configuration": "Ikke gyldig konfiguration",
     "show_warning": "Vis advarsel"
   }

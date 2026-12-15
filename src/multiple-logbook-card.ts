@@ -12,6 +12,7 @@ import {
   CustomLogEvent,
   MultipleLogbookCardConfig,
 } from './types';
+import { getAutomationRuns } from './automations';
 import { DEFAULT_SHOW, DEFAULT_SEPARATOR_STYLE } from './const';
 import { getMultipleLogbookCardForm, LovelaceConfigForm } from './config-form';
 import { EntityCustomLogConfig, getCustomLogsPromise } from './custom-logs';
@@ -74,6 +75,12 @@ export class MultipleLogbookCard extends LogbookBaseCard {
     for (const { entity, max_items } of config.entities) {
       if (max_items !== undefined && !Number.isInteger(max_items)) {
         throw new Error(`${localize('common.invalid_max_items')} (${entity})`);
+      }
+    }
+
+    for (const list of [config.automations?.include, config.automations?.exclude]) {
+      if (list && !Array.isArray(list)) {
+        throw new Error(localize('multiple_logbook_card.invalid_automations'));
       }
     }
 
@@ -150,12 +157,14 @@ export class MultipleLogbookCard extends LogbookBaseCard {
           customLogsPromises.push(customLogsPromise);
         }
 
-        Promise.all([...historyPromises, ...customLogsPromises]).then(history => {
+        const automationRuns = getAutomationRuns(this.hass, this.config.automations, startDate);
+
+        Promise.all([...historyPromises, ...customLogsPromises, automationRuns]).then(history => {
           let allHistory: HistoryOrCustomLogEvent[] = history.flat().sort(byStart);
 
           existingEntities.forEach((entity, i) => {
             if (entity.max_items && entity.max_items > 0) {
-              // `history` holds the state changes of each entity, then the custom logs of each entity.
+              // `history` holds the state changes of each entity, then the custom logs of each entity, then the automation runs.
               const events = [...history[i], ...history[i + existingEntities.length]].sort(byStart);
               const dropped = new Set(events.slice(0, -entity.max_items));
               allHistory = allHistory.filter(event => !dropped.has(event));

@@ -2,6 +2,7 @@
   "common": {
     "version": "Version",
     "default_no_event": "no event on the period",
+    "triggered": "triggered",
     "invalid_configuration": "Invalid configuration",
     "show_warning": "Show Warning",
     "invalid_max_items": "max_items must be an integer",
@@ -21,13 +22,25 @@
     "invalid_attributes": "attributes must be an array"
   },
   "multiple_logbook_card": {
-    "missing_entities": "Please define at least one entity in entities"
+    "missing_entities": "Please define at least one entity in entities",
+    "invalid_automations": "automations.include and automations.exclude must be lists"
   },
   "editor": {
     "show_option_name": "Show",
     "show_option_description": "Customize what to display",
     "duration_option_name": "Duration format",
     "duration_option_description": "Customize how durations are written",
+    "automations_option_name": "Automations",
+    "automations_option_description": "Show when automations ran. Off until you choose an area or add an automation",
+    "area_label": "Area",
+    "area_helper": "Shows every automation assigned to this area in Home Assistant, new ones too",
+    "exclude_label": "Hide",
+    "exclude_helper": "Automations of the area to leave out",
+    "include_label": "Also show",
+    "include_helper": "Automations that aren't in the area",
+    "automations_icon_label": "Icon",
+    "automations_icon_helper": "Used for every automation. Leave empty for the automation's own icon (a robot by default)",
+    "icon_color_label": "Icon color",
     "entity_label": "Entity",
     "entities_label": "Entities",
     "entities_entity_helper": "The other options of this entity (label, state_map, ...) are kept. Change them in the code editor",

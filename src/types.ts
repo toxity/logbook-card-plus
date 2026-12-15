@@ -4,6 +4,7 @@ import { UnitName } from 'humanize-duration-ts';
 import { TemplateResult } from 'lit';
 
 export interface ExtendedHomeAssistant extends HomeAssistant {
+  entities?: Record<string, { area_id?: string }>;
   formatEntityState(stateObj: HassEntity, state?: string): string;
   formatEntityAttributeValue(stateObj: HassEntity, attribute: string, value?: string): string;
   formatEntityAttributeName(stateObj: HassEntity, attribute: string): string;
@@ -47,6 +48,15 @@ export interface LogbookCardConfig extends LogbookCardConfigBase, EntityCardConf
 
 export interface MultipleLogbookCardConfig extends LogbookCardConfigBase {
   entities?: EntityCardConfig[];
+  automations?: AutomationsConfig;
+}
+
+export interface AutomationsConfig {
+  area?: string;
+  include?: string[];
+  exclude?: string[];
+  icon?: string;
+  icon_color?: string;
 }
 
 export interface HiddenConfig {

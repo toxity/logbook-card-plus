@@ -132,6 +132,13 @@ const fullConfigs: Record<string, Config> = {
       { entity: 'light.kitchen', label: 'Kitchen', minimal_duration: 10, max_items: 5, ...perEntityOptions },
       { entity: 'light.bedroom' },
     ],
+    automations: {
+      area: 'garage',
+      include: ['automation.a'],
+      exclude: ['automation.b'],
+      icon: 'mdi:robot',
+      icon_color: 'blue',
+    },
     ...commonConfig,
     show_history: true,
   },
@@ -148,7 +155,13 @@ const newValue = (field: FormField, current: unknown): unknown => {
     case 'text':
       return 'new text';
     case 'entity':
-      return 'light.new';
+      return (field.selector.entity as any).multiple ? ['automation.new'] : 'light.new';
+    case 'area':
+      return 'kitchen';
+    case 'icon':
+      return 'mdi:new';
+    case 'ui_color':
+      return 'red';
     case 'select':
       return ['m', 'd'];
     case 'ui_action':
@@ -280,6 +293,14 @@ test('editing a section the config does not have yet creates it with only that o
   expect(setConfig(singleCard, edited).config.show).toMatchObject({ icon: false, state: true, separator: false });
 });
 
+test('the automations section has its own icon label', () => {
+  const { schema, computeLabel } = multipleCard.getConfigForm();
+  const label = (path: string): string =>
+    computeLabel(leaves(schema).find(leaf => leaf.path.join('.') === path)!.field);
+  expect(label('automations.icon')).toBe('Icon');
+  expect(label('show.icon')).toBe('Display icon');
+});
+
 describe('multiple-logbook-card entities list', () => {
   const config = fullConfigs['multiple-logbook-card'];
   const { schema } = multipleCard.getConfigForm();
@@ -394,7 +415,7 @@ describe('every option is in the form or YAML-only', () => {
   };
 
   const sharedFiles = ['logbook-base-card.ts', 'config-validator.ts', 'logbook-date.ts', 'logbook-duration.ts'];
-  const sections = { show: 'ShowConfiguration', duration: 'DurationConfig' };
+  const sections = { show: 'ShowConfiguration', duration: 'DurationConfig', automations: 'AutomationsConfig' };
   const derived = ['hidden_state_regexp']; // computed by setConfig, not an option
 
   const expandSections = (keys: string[]): string[] =>

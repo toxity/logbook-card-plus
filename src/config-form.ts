@@ -16,6 +16,8 @@ export interface FormField {
   /** Only shown as the placeholder: Home Assistant doesn't write it to the config. */
   default?: unknown;
   context?: Record<string, string>;
+  /** For a name that has another meaning in another section. */
+  translation_key?: string;
 }
 
 export interface FormSection {
@@ -91,12 +93,12 @@ const translate = (key: string): string | undefined => {
 const computeLabel = (schema: FormSchema): string | undefined =>
   'schema' in schema
     ? translate(`${schema.name}_option_name`)
-    : translate(`${TRANSLATION_KEYS[schema.name] ?? schema.name}_label`);
+    : translate(`${schema.translation_key ?? TRANSLATION_KEYS[schema.name] ?? schema.name}_label`);
 
 const computeHelper = (schema: FormSchema): string | undefined =>
   'schema' in schema
     ? translate(`${schema.name}_option_description`)
-    : translate(`${TRANSLATION_KEYS[schema.name] ?? schema.name}_helper`);
+    : translate(`${schema.translation_key ?? TRANSLATION_KEYS[schema.name] ?? schema.name}_helper`);
 
 const toggle = (name: string, defaultValue: boolean): FormField => ({
   name,
@@ -150,6 +152,22 @@ const durationSection = (): FormSection => ({
     { name: 'delimiter', selector: { text: {} } },
   ],
 });
+
+const automationsSection = (): FormSection => {
+  const automationList = { entity: { multiple: true, filter: { domain: 'automation' } } };
+  return {
+    name: 'automations',
+    type: 'expandable',
+    icon: 'mdi:robot',
+    schema: [
+      { name: 'area', selector: { area: {} } },
+      { name: 'exclude', selector: automationList },
+      { name: 'include', selector: automationList },
+      { name: 'icon', selector: { icon: {} }, translation_key: 'automations_icon' },
+      { name: 'icon_color', selector: { ui_color: { default_color: 'blue' } } },
+    ],
+  };
+};
 
 // Only the actions the card can run: custom-card-helpers knows neither `perform-action` nor `assist`.
 const tapAction = (context?: Record<string, string>): FormField => ({
@@ -209,6 +227,7 @@ export const getMultipleLogbookCardForm = (): LovelaceConfigForm => ({
         },
       },
     },
+    automationsSection(),
     ...contentFields(),
     showSection(['entity_name', ...SHOW_OPTIONS]),
     durationSection(),
