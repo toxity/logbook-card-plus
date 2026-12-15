@@ -191,9 +191,11 @@ export class MultipleLogbookCard extends LogbookBaseCard {
 
     return html`
       <ha-card tabindex="0">
-        <h1 aria-label=${`${this.config.title}`} class="card-header">
-          ${this.config.title}
-        </h1>
+        ${this.config.title
+          ? html`
+              <h1 aria-label=${this.config.title} class="card-header">${this.config.title}</h1>
+            `
+          : ''}
         <div class="card-content ${contentCardClass} grid" style="[[contentStyle]]">
           ${this.renderHistory(this.history, this.config)}
         </div>
