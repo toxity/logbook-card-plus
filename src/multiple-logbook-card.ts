@@ -26,10 +26,6 @@ import { calculateStartDate, dayToHours } from './date-helpers';
 const byStart = (a: HistoryOrCustomLogEvent, b: HistoryOrCustomLogEvent): number =>
   a.start.valueOf() - b.start.valueOf();
 
-/** The events beyond the newest `maxItems`. As for the card's own `max_items`, 0 or less means no limit. */
-const beyondNewest = (events: HistoryOrCustomLogEvent[], maxItems: number | undefined): HistoryOrCustomLogEvent[] =>
-  maxItems && maxItems > 0 ? [...events].sort(byStart).slice(0, -maxItems) : [];
-
 addCustomCard(
   'multiple-logbook-card',
   'Multiple entity Logbook Card',
@@ -155,16 +151,16 @@ export class MultipleLogbookCard extends LogbookBaseCard {
         }
 
         Promise.all([...historyPromises, ...customLogsPromises]).then(history => {
-          // `history` holds the state changes of each entity, then the custom logs of each entity, in the same order.
-          const dropped = new Set(
-            existingEntities.flatMap((entity, i) =>
-              beyondNewest([...history[i], ...history[i + existingEntities.length]], entity.max_items),
-            ),
-          );
-          let allHistory = history
-            .flat()
-            .filter(event => !dropped.has(event))
-            .sort(byStart);
+          let allHistory: HistoryOrCustomLogEvent[] = history.flat().sort(byStart);
+
+          existingEntities.forEach((entity, i) => {
+            if (entity.max_items && entity.max_items > 0) {
+              // `history` holds the state changes of each entity, then the custom logs of each entity.
+              const events = [...history[i], ...history[i + existingEntities.length]].sort(byStart);
+              const dropped = new Set(events.slice(0, -entity.max_items));
+              allHistory = allHistory.filter(event => !dropped.has(event));
+            }
+          });
 
           if (this.config?.desc) {
             allHistory = allHistory.reverse();
