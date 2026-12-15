@@ -6,7 +6,8 @@ This is a fork of [royto/logbook-card](https://github.com/royto/logbook-card) 2.
 
 - HACS name is "Logbook Card Plus" (`hacs.json`). The file name and the card types are the same as upstream (`custom:logbook-card`, `custom:multiple-logbook-card`), so existing configs keep working. Don't install it next to the original Logbook Card: both define the same elements and clash.
 - The visual editor is Home Assistant's own form (`getConfigForm()`, see Visual editor) instead of a custom element built on the deprecated `@material/mwc-*`. The multiple card has a visual editor too; upstream has none for it.
-- `tap_action`, `hold_action` and `double_tap_action` work. Upstream ignores them and always opens more-info.
+- `tap_action`, `hold_action` and `double_tap_action` work. Upstream ignores them and always opens more-info. A hold without `hold_action` does nothing, and automations in the multiple card have no actions, because `toggle` would turn them off.
+- `duration.units` can be listed in any order.
 - In the multiple card, `show_history` on an entity works and wins over the card's own. Upstream ignores it.
 - In the multiple card, an entity can have its own `minimal_duration` (replaces the card's, `0` turns it off; upstream issue #155) and `max_items` (an extra limit, applied before the card's). See the entity options in the [README](README.md#entity-object).
 - The multiple card can show automation runs by area (`automations`, see Automation runs). Upstream can only show them one entity at a time, with `custom_logs`.

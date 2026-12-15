@@ -18,10 +18,12 @@
   - [HACS](#hacs)
   - [Manual](#manual)
 - [Using the card](#using-the-card)
+  - [Visual editor](#visual-editor)
   - [Options](#options)
     - [Logbook Card options](#logbook-card-options)
     - [Multiple entities Logbook Card options](#multiple-entities-logbook-card-options)
     - [Entity object](#entity-object)
+    - [Automations object](#automations-object)
     - [State map object](#state-map-object)
     - [Custom log map object](#custom-log-map-object)
     - [Available show options](#available-show-options)
@@ -65,6 +67,12 @@ resources:
 ```
 
 ## Using the card
+
+### Visual editor
+
+Both cards can be set up in the dashboard editor, with Home Assistant's own form. In the multiple card, entities can be added, removed and reordered there, which needs Home Assistant 2025.7 or newer (older versions show a YAML box for the list).
+
+Some options are only in YAML, for example `state_map`, `hidden_state`, `attributes` and an entity's `label`. The form keeps them when you change something else.
 
 ### Options
 
@@ -126,6 +134,7 @@ the `custom:multiple-logbook-card` card has been introduce in v2.0.0.
 | double_tap_action | [action object](#action-options)                  | optional     | v2.0.0 |            | none                           | Action to take on double tap                                                                                                                 |
 | minimal_duration  | number (in seconds)                               | optional     | v2.0.0 |            |                                | Filter entry if duration is less than `minimal_duration` (entry will be squash if previous and next entry has same state)                    |
 | group_by_day      | boolean                                           | optional     | v2.0.0 |            | false                          | Group entries by day using a day separator                                                                                                   |
+| show_history      | boolean                                           | optional     | v2.0.0 |            | true                           | Show the state changes of the entities. `show_history` on an entity wins over it                                                             |
 
 #### Entity object
 
@@ -185,6 +194,7 @@ automations:
 - Without `area` and `include`, nothing is shown.
 - The automation itself must have the area (its settings in Home Assistant). Using devices of that area isn't enough.
 - Names come from Home Assistant. Rename the automation there to change its line.
+- Tapping the name of an automation does nothing, whatever `tap_action` is, so `toggle` can't turn it off by accident. The same goes for automations listed in `entities`.
 - Don't also list the automation in `entities` with `custom_logs: true`, or each run shows twice.
 - The card's `max_items` counts these lines, `minimal_duration` doesn't filter them.
 
@@ -248,7 +258,7 @@ All properties are optional.
 | --------- | :----------: | :---------------------: | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | largest   | number       |          `1`            | Number representing the maximum number of units to display for the duration. Use `full` for no limitation                                       |
 | labels    | [duration labels object](#from-v150) | | [Style](https://developer.mozilla.org/en-US/docs/Web/CSS/border-style) of the separator.                                                        |
-| units     | string array |                         | Array of strings to define which units are used to display the duration (if needed). Allowed values: ['y', 'mo', 'w', 'd', 'h', 'm', 's', 'ms'] |
+| units     | string array | `['w', 'd', 'h', 'm', 's']` | Array of strings to define which units are used to display the duration (if needed), in any order. Allowed values: ['y', 'mo', 'w', 'd', 'h', 'm', 's', 'ms'] |
 | delimiter | string       |                         | String to display between the previous unit and the next value.                                                                                 |
 
 #### Duration labels object
@@ -311,6 +321,8 @@ Introduce in 1.10.0
 | color | string | `var(--divider-color)` | Color of the separator.                                                                  |
 
 #### Action Options
+
+Actions run when you tap, hold or double tap the title in `custom:logbook-card`, or the name of an entity in `custom:multiple-logbook-card` (automations have none). A hold or double tap does nothing unless it is configured. Use `call-service` for services: `perform-action` and `assist` don't work.
 
 | Name            | Type   | Requirement  | Description                                                                                                                            | Default     |
 | --------------- | ------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
