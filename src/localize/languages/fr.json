@@ -21,21 +21,17 @@
     "invalid_attributes": "attributes doit être un tableau"
   },
   "multiple_logbook_card": {
-    "missing_entities" : "Merci de définir au moins une entité"
+    "missing_entities": "Merci de définir au moins une entité"
   },
   "editor": {
-    "required_option_name": "Requis",
-    "required_option_description": "Options requises pour la carte",
     "show_option_name": "Affichage",
     "show_option_description": "Configurer les éléments à afficher",
-    "appearance_option_name": "Appareance",
-    "appearance_option_description": "Configurer le titre, nombre d'entrée à afficher, etc ...",
-    "entity_label": "Entité (Requis)",
-    "title_label": "Titre (Optionel)",
+    "entity_label": "Entité",
+    "title_label": "Titre",
     "hours_to_show_label": "Heures à afficher",
-    "max_items_label": "Max Items: Maximum d'entrée à afficher (-1 pour les afficher tous)",
+    "max_items_label": "Max Items",
     "no_event_label": "Texte si aucune entrée",
-    "collapse_label": "Collapse: Nombre des entrées à afficher. Les entrées suivantes seront affichés dans une section retractable",
+    "collapse_label": "Collapse",
     "date_format_label": "Format d'affichage des dates",
     "desc_label": "Afficher les entrées par date décroissante",
     "display_state_label": "Afficher l'état",
@@ -45,6 +41,7 @@
     "display_icon_label": "Afficher l'icône",
     "display_separator_label": "Afficher le séparateur",
     "display_custom_logs_label": "Afficher les entrées personnalisées du journal",
-    "note": "Note: Les paramètres hidden_state, duration_labels, attributes, separator_style, state_map ne sont configurable qu'avec l'éditeur de code."
+    "max_items_helper": "Maximum d'entrée à afficher (-1 pour les afficher tous)",
+    "collapse_helper": "Nombre des entrées à afficher. Les entrées suivantes seront affichés dans une section retractable"
   }
 }

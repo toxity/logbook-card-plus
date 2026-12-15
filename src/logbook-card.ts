@@ -1,20 +1,19 @@
-import { LogbookCardEditor } from './editor';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { html, TemplateResult, PropertyValues } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
-import { LovelaceCardEditor, hasAction } from 'custom-card-helpers';
+import { hasAction } from 'custom-card-helpers';
 
-import './editor';
 import './logbook-date';
 import './logbook-duration';
 import { LogbookCardConfig, ExtendedHomeAssistant, HistoryOrCustomLogEvent } from './types';
-import { DEFAULT_SHOW, DEFAULT_SEPARATOR_STYLE, DEFAULT_DURATION } from './const';
+import { DEFAULT_SHOW, DEFAULT_SEPARATOR_STYLE } from './const';
+import { getLogbookCardForm, LovelaceConfigForm } from './config-form';
 import { localize } from './localize/localize';
 import { actionHandler } from './action-handler-directive';
 import { EntityCustomLogConfig, getCustomLogsPromise } from './custom-logs';
 import { EntityHistoryConfig, getHistory } from './history';
-import { toCustomLogMapRegex, toHiddenRegex, toStateMapRegex } from './config-helpers';
+import { toCustomLogMapRegex, toDurationConfig, toHiddenRegex, toStateMapRegex } from './config-helpers';
 import { LogbookBaseCard } from './logbook-base-card';
 import { checkBaseConfig } from './config-validator';
 import { addCustomCard } from './ha/custom-card';
@@ -25,17 +24,21 @@ addCustomCard('logbook-card', 'Logbook Card', 'A custom card to display entity h
 
 @customElement('logbook-card')
 export class LogbookCard extends LogbookBaseCard {
-  public static async getConfigElement(): Promise<LovelaceCardEditor> {
-    return document.createElement('logbook-card-editor') as LogbookCardEditor;
+  public static getConfigForm(): LovelaceConfigForm {
+    return getLogbookCardForm();
   }
 
-  public static getStubConfig(_hass: ExtendedHomeAssistant, entities: Array<any>): Record<string, unknown> {
+  public static getStubConfig(
+    _hass: ExtendedHomeAssistant,
+    entities: string[],
+    entitiesFallback: string[] = [],
+  ): Record<string, unknown> {
     return {
-      entity: entities[0],
+      entity: entities[0] ?? entitiesFallback[0],
     };
   }
 
-  @state() private config!: LogbookCardConfig;
+  @state() protected config!: LogbookCardConfig;
   @state() private history: Array<HistoryOrCustomLogEvent> = [];
 
   private lastHistoryChanged?: Date;
@@ -79,7 +82,7 @@ export class LogbookCard extends LogbookBaseCard {
       state_map: config.state_map,
       hidden_state_regexp: toHiddenRegex(config.hidden_state),
       show: { ...DEFAULT_SHOW, ...config.show },
-      duration: { ...DEFAULT_DURATION, ...config.duration },
+      duration: toDurationConfig(config.duration),
       duration_labels: { ...config.duration_labels },
       separator_style: { ...DEFAULT_SEPARATOR_STYLE, ...config.separator_style },
     };

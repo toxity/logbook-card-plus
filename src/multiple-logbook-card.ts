@@ -12,10 +12,11 @@ import {
   CustomLogEvent,
   MultipleLogbookCardConfig,
 } from './types';
-import { DEFAULT_SHOW, DEFAULT_SEPARATOR_STYLE, DEFAULT_DURATION } from './const';
+import { DEFAULT_SHOW, DEFAULT_SEPARATOR_STYLE } from './const';
+import { getMultipleLogbookCardForm, LovelaceConfigForm } from './config-form';
 import { EntityCustomLogConfig, getCustomLogsPromise } from './custom-logs';
 import { EntityHistoryConfig, getHistory } from './history';
-import { toStateMapRegex, toHiddenRegex, toCustomLogMapRegex } from './config-helpers';
+import { toStateMapRegex, toHiddenRegex, toCustomLogMapRegex, toDurationConfig } from './config-helpers';
 import { LogbookBaseCard } from './logbook-base-card';
 import { checkBaseConfig } from './config-validator';
 import { addCustomCard } from './ha/custom-card';
@@ -30,9 +31,23 @@ addCustomCard(
 
 @customElement('multiple-logbook-card')
 export class MultipleLogbookCard extends LogbookBaseCard {
+  public static getConfigForm(): LovelaceConfigForm {
+    return getMultipleLogbookCardForm();
+  }
+
+  public static getStubConfig(
+    _hass: ExtendedHomeAssistant,
+    entities: string[],
+    entitiesFallback: string[] = [],
+  ): Record<string, unknown> {
+    return {
+      entities: [...entities, ...entitiesFallback].slice(0, 2).map(entity => ({ entity })),
+    };
+  }
+
   // Add any properties that should cause your element to re-render here
   @property({ type: Object }) public hass!: ExtendedHomeAssistant;
-  @state() private config!: MultipleLogbookCardConfig;
+  @state() protected config!: MultipleLogbookCardConfig;
   @state() private history: Array<HistoryOrCustomLogEvent> = [];
 
   constructor() {
@@ -80,7 +95,7 @@ export class MultipleLogbookCard extends LogbookBaseCard {
         show_history: e.show_history,
       })),
       show: { ...DEFAULT_SHOW, ...config.show },
-      duration: { ...DEFAULT_DURATION, ...config.duration },
+      duration: toDurationConfig(config.duration),
       duration_labels: { ...config.duration_labels },
       separator_style: { ...DEFAULT_SEPARATOR_STYLE, ...config.separator_style },
     };

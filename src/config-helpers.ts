@@ -1,9 +1,11 @@
 import { CustomLogMap } from './custom-logs';
+import { DEFAULT_DURATION, DURATION_UNITS } from './const';
 import { wildcardToRegExp } from './helpers';
 import {
   AttributeStateConfig,
   AttributeStateConfigRegexp,
   CustomLogMapConfig,
+  DurationConfig,
   HiddenConfig,
   HiddenRegExp,
   StateMap,
@@ -52,3 +54,17 @@ export const toHiddenRegex = (hiddenConfig: Array<HiddenConfig | string> | undef
   }
   return [];
 };
+
+/**
+ * Adds the defaults to the `duration` option. Fields cleared in the visual editor arrive as `undefined` or an empty
+ * list: they fall back to the default too. Units are sorted from largest to smallest, as the formatting needs, because
+ * the editor lists them in the order they were picked.
+ */
+export const toDurationConfig = (duration: DurationConfig | undefined): DurationConfig => ({
+  ...DEFAULT_DURATION,
+  ...duration,
+  largest: duration?.largest ?? DEFAULT_DURATION.largest,
+  units: duration?.units?.length
+    ? [...duration.units].sort((a, b) => DURATION_UNITS.indexOf(a) - DURATION_UNITS.indexOf(b))
+    : DEFAULT_DURATION.units,
+});

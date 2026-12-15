@@ -1,3 +1,4 @@
+import { UnitName } from 'humanize-duration-ts';
 import { ShowConfiguration, SeparatorStyleConfig, DurationConfig } from './types';
 export const CARD_VERSION = '2.5.6';
 
@@ -10,6 +11,9 @@ export const DEFAULT_SHOW: ShowConfiguration = {
   separator: false,
   entity_name: true,
 };
+
+/** Every unit `duration.units` accepts, from largest to smallest. */
+export const DURATION_UNITS: UnitName[] = ['y', 'mo', 'w', 'd', 'h', 'm', 's', 'ms'];
 
 export const DEFAULT_DURATION: DurationConfig = {
   largest: 1,
