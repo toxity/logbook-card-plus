@@ -27,6 +27,8 @@ export const toHistory = (
 ): History[] => {
   return (
     entityHistory //empty if no history
+      //an attribute change repeats the state: keep the first row only, so the duration is the whole state's
+      .filter((h, i, arr) => i === 0 || h.state !== arr[i - 1].state)
       .map(h => ({
         type: 'history',
         stateObj: h,

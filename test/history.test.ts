@@ -576,6 +576,78 @@ describe('minimal_duration', () => {
     expect(history[1].state).toBe('off');
     expect(history[2].state).toBe('on');
   });
+
+  describe('with a row for each attribute change', () => {
+    const climateHistory = (...rows: [string, string][]) =>
+      rows.map(([time, state], index) => ({
+        entity_id: 'climate.living_room',
+        state,
+        attributes: { friendly_name: 'Living room', current_temperature: 20 + index / 10 },
+        last_changed: `2023-05-29T${time}.000Z`,
+        last_updated: `2023-05-29T${time}.000Z`,
+        context: context,
+      }));
+
+    const configuration = buildConfig({ minimal_duration: 60 });
+
+    const summary = (history: History[]) =>
+      history.map(({ state, start, duration }) => [state, start.toISOString().slice(11, 19), duration / 1000]);
+
+    test('should keep the full duration and the start of a state with many short rows', () => {
+      const raw = climateHistory(
+        ['17:00:00', 'off'],
+        ['17:50:00', 'heat'],
+        ['17:50:20', 'heat'],
+        ['17:55:20', 'heat'],
+        ['17:55:50', 'heat'],
+        ['18:00:00', 'off'],
+        ['18:30:00', 'cool'],
+      );
+
+      expect(summary(toHistory(raw, hass, configuration)).slice(0, 3)).toEqual([
+        ['off', '17:00:00', 3000],
+        ['heat', '17:50:00', 600],
+        ['off', '18:00:00', 1800],
+      ]);
+    });
+
+    test('should drop a short state and join the equal states around it', () => {
+      const raw = climateHistory(
+        ['17:00:00', 'heat'],
+        ['17:09:50', 'heat'],
+        ['17:10:00', 'off'],
+        ['17:10:05', 'heat'],
+        ['17:10:15', 'heat'],
+        ['17:20:05', 'off'],
+      );
+
+      // the 5 seconds of the dropped state don't count
+      expect(summary(toHistory(raw, hass, configuration))[0]).toEqual(['heat', '17:00:00', 1200]);
+    });
+
+    test('should hide a state shorter than the minimum in total', () => {
+      const raw = climateHistory(
+        ['17:00:00', 'off'],
+        ['17:10:00', 'heat'],
+        ['17:10:20', 'heat'],
+        ['17:10:40', 'heat'],
+        ['17:10:59', 'cool'],
+      );
+
+      expectStates(['off', 'cool'], toHistory(raw, hass, configuration));
+    });
+
+    test('should still hide a short state followed by unknown', () => {
+      const raw = climateHistory(
+        ['17:00:00', 'off'],
+        ['17:10:00', 'heat'],
+        ['17:10:30', 'unknown'],
+        ['17:20:30', 'cool'],
+      );
+
+      expectStates(['off', 'cool'], toHistory(raw, hass, configuration));
+    });
+  });
 });
 
 describe('duration', () => {
