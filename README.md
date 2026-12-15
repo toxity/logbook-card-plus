@@ -1,5 +1,7 @@
 # Logbook card
 
+> **Logbook Card Plus** is a fork of [royto/logbook-card](https://github.com/royto/logbook-card). What differs, how to build, test and release: [FORK.md](FORK.md). Changes: [CHANGELOG.md](CHANGELOG.md).
+
 [![hacs][hacs-badge]][hacs-url]
 [![release][release-badge]][release-url]
 ![downloads][downloads-badge]

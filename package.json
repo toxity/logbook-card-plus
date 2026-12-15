@@ -56,6 +56,6 @@
     "build": "npm run lint && npm run rollup",
     "lint": "eslint src/*.ts",
     "rollup": "rollup -c --bundleConfigAsCjs",
-    "test": "vitest"
+    "test": "NODE_OPTIONS=--no-experimental-webstorage vitest run"
   }
 }
