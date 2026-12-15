@@ -17,13 +17,16 @@ import { HassEntity } from 'home-assistant-js-websocket/dist/types';
 export abstract class LogbookBaseCard extends LitElement {
   @property({ attribute: false }) public hass!: ExtendedHomeAssistant;
 
+  protected abstract config: LogbookCardConfigBase;
   protected mode: 'multiple' | 'single' = 'single';
   private updateHistoryIntervalId: NodeJS.Timeout | null = null;
   private UPDATE_INTERVAL = 5000;
 
   protected _handleAction(ev: ActionHandlerEvent): void {
     if (this.hass && ev.detail.action && !!ev.target && ev.target['entity']) {
-      handleAction(this, this.hass, { entity: ev.target['entity'] }, ev.detail.action);
+      const { tap_action, hold_action, double_tap_action } = this.config;
+      const actionConfig = { entity: ev.target['entity'], tap_action, hold_action, double_tap_action };
+      handleAction(this, this.hass, actionConfig, ev.detail.action);
     }
   }
 
