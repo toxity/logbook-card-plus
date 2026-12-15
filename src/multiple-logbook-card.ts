@@ -124,7 +124,7 @@ export class MultipleLogbookCard extends LogbookBaseCard {
             state_map: toStateMapRegex(entity.state_map),
             date_format: this.config.date_format,
             minimal_duration: this.config.minimal_duration,
-            show_history: this.config.show_history,
+            show_history: entity.show_history ?? this.config.show_history ?? true,
           };
           const promise = getHistory(this.hass, entityConfig, startDate);
           historyPromises.push(promise);
