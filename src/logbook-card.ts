@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { html, TemplateResult, PropertyValues } from 'lit';
+import { html, TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { hasAction } from 'custom-card-helpers';
 
@@ -12,7 +12,7 @@ import { getLogbookCardForm, LovelaceConfigForm } from './config-form';
 import { localize } from './localize/localize';
 import { actionHandler } from './action-handler-directive';
 import { EntityCustomLogConfig, getCustomLogsPromise } from './custom-logs';
-import { EntityHistoryConfig, getHistory } from './history';
+import { EntityHistoryConfig, fetchStates, toHistory } from './history';
 import { toCustomLogMapRegex, toDurationConfig, toHiddenRegex, toStateMapRegex } from './config-helpers';
 import { LogbookBaseCard } from './logbook-base-card';
 import { checkBaseConfig } from './config-validator';
@@ -39,9 +39,6 @@ export class LogbookCard extends LogbookBaseCard {
   }
 
   @state() protected config!: LogbookCardConfig;
-  @state() private history: Array<HistoryOrCustomLogEvent> = [];
-
-  private lastHistoryChanged?: Date;
 
   public setConfig(config: LogbookCardConfig): void {
     checkBaseConfig(config);
@@ -87,61 +84,56 @@ export class LogbookCard extends LogbookBaseCard {
       separator_style: { ...DEFAULT_SEPARATOR_STYLE, ...config.separator_style },
     };
 
-    this.updateHistory();
+    this.resetHistory();
   }
 
-  updateHistory(): void {
-    const hass = this.hass;
-    if (hass && this.config && this.config.entity) {
-      const stateObj = this.config.entity in hass.states ? hass.states[this.config.entity] : null;
+  protected getTrackedEntities(): string[] {
+    return [this.config.entity!];
+  }
 
-      if (stateObj) {
-        this.config.title =
-          this.config?.title ?? localize('logbook_card.default_title', '{entity}', stateObj.attributes.friendly_name);
+  protected fetchEvents(): Promise<() => HistoryOrCustomLogEvent[]> | undefined {
+    const config = this.config;
+    const entity = config.entity!;
+    const stateObj = this.hass.states[entity];
+    if (!stateObj) {
+      return undefined;
+    }
 
-        const startDate = calculateStartDate(this.config.hours_to_show);
-        const entityConfig: EntityHistoryConfig = {
-          attributes: this.config.attributes,
-          entity: this.config.entity,
-          state_map: toStateMapRegex(this.config.state_map),
-          hidden_state_regexp: this.config.hidden_state_regexp,
-          date_format: this.config.date_format,
-          minimal_duration: this.config.minimal_duration,
-          show_history: this.config.show_history || false,
-        };
-        const historyPromise = getHistory(this.hass, entityConfig, startDate);
+    config.title =
+      config.title ?? localize('logbook_card.default_title', '{entity}', stateObj.attributes.friendly_name);
 
-        const customLogConfig: EntityCustomLogConfig = {
-          entity: this.config.entity!,
-          custom_logs: this.config.custom_logs === true || false,
-          log_map: toCustomLogMapRegex(this.config.custom_log_map || []),
-        };
-        const customLogsPromise = getCustomLogsPromise(this.hass, customLogConfig, startDate);
+    const startDate = calculateStartDate(config.hours_to_show);
+    const entityConfig: EntityHistoryConfig = {
+      attributes: config.attributes,
+      entity,
+      state_map: toStateMapRegex(config.state_map),
+      hidden_state_regexp: config.hidden_state_regexp,
+      date_format: config.date_format,
+      minimal_duration: config.minimal_duration,
+    };
+    const customLogConfig: EntityCustomLogConfig = {
+      entity,
+      custom_logs: config.custom_logs === true || false,
+      log_map: toCustomLogMapRegex(config.custom_log_map || []),
+    };
 
-        Promise.all([historyPromise, customLogsPromise]).then(([history, customLogs]) => {
-          let historyAndCustomLogs = [...history, ...customLogs].sort((a, b) => a.start.valueOf() - b.start.valueOf());
+    return Promise.all([
+      fetchStates(this.hass, config.show_history ? [entity] : [], startDate),
+      getCustomLogsPromise(this.hass, customLogConfig, startDate),
+    ]).then(([states, customLogs]) => () => {
+      const history = toHistory(states[entity] ?? [], this.hass, entityConfig);
+      let historyAndCustomLogs = [...history, ...customLogs].sort((a, b) => a.start.valueOf() - b.start.valueOf());
 
-          if (this.config?.desc) {
-            historyAndCustomLogs = historyAndCustomLogs.reverse();
-          }
-
-          if (this.config && this.config.max_items && this.config.max_items > 0) {
-            historyAndCustomLogs = historyAndCustomLogs.splice(0, this.config?.max_items);
-          }
-
-          this.history = historyAndCustomLogs;
-          this.lastHistoryChanged = new Date();
-        });
+      if (config.desc) {
+        historyAndCustomLogs = historyAndCustomLogs.reverse();
       }
-    }
-  }
 
-  protected shouldUpdate(changedProps: PropertyValues): boolean {
-    if (changedProps.has('history')) {
-      return true;
-    }
-    changedProps.delete('history');
-    return false;
+      if (config.max_items && config.max_items > 0) {
+        historyAndCustomLogs = historyAndCustomLogs.splice(0, config.max_items);
+      }
+
+      return historyAndCustomLogs;
+    });
   }
 
   protected render(): TemplateResult | void {

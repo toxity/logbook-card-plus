@@ -17,11 +17,8 @@ const requests = (config: Record<string, unknown>): string[] => {
   return calls.sort();
 };
 
-test('loads the history of every entity by default', () => {
-  expect(requests({ entities: [{ entity: 'light.a' }, { entity: 'light.b' }] })).toEqual([
-    'history light.a',
-    'history light.b',
-  ]);
+test('loads the history of every entity by default, with a single request', () => {
+  expect(requests({ entities: [{ entity: 'light.a' }, { entity: 'light.b' }] })).toEqual(['history light.a,light.b']);
 });
 
 test('show_history: false on an entity leaves only its custom logs', () => {

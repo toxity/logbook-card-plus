@@ -1,22 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { html, TemplateResult, PropertyValues } from 'lit';
+import { html, TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 
 import './logbook-date';
 import './logbook-duration';
-import {
-  History,
-  ExtendedHomeAssistant,
-  HistoryOrCustomLogEvent,
-  CustomLogEvent,
-  MultipleLogbookCardConfig,
-} from './types';
-import { getAutomationRuns } from './automations';
+import { EntityCardConfig, ExtendedHomeAssistant, HistoryOrCustomLogEvent, MultipleLogbookCardConfig } from './types';
+import { findAutomations, getAutomationRuns } from './automations';
 import { DEFAULT_SHOW, DEFAULT_SEPARATOR_STYLE } from './const';
 import { getMultipleLogbookCardForm, LovelaceConfigForm } from './config-form';
 import { EntityCustomLogConfig, getCustomLogsPromise } from './custom-logs';
-import { EntityHistoryConfig, getHistory } from './history';
+import { EntityHistoryConfig, fetchStates, toHistory } from './history';
 import { toStateMapRegex, toHiddenRegex, toCustomLogMapRegex, toDurationConfig } from './config-helpers';
 import { LogbookBaseCard } from './logbook-base-card';
 import { checkBaseConfig } from './config-validator';
@@ -52,14 +46,11 @@ export class MultipleLogbookCard extends LogbookBaseCard {
   // Add any properties that should cause your element to re-render here
   @property({ type: Object }) public hass!: ExtendedHomeAssistant;
   @state() protected config!: MultipleLogbookCardConfig;
-  @state() private history: Array<HistoryOrCustomLogEvent> = [];
 
   constructor() {
     super();
     this.mode = 'multiple';
   }
-
-  private lastHistoryChanged?: Date;
 
   public setConfig(config: MultipleLogbookCardConfig): void {
     checkBaseConfig(config);
@@ -117,81 +108,75 @@ export class MultipleLogbookCard extends LogbookBaseCard {
       duration_labels: { ...config.duration_labels },
       separator_style: { ...DEFAULT_SEPARATOR_STYLE, ...config.separator_style },
     };
-    this.updateHistory();
+    this.resetHistory();
   }
 
-  updateHistory(): void {
-    const hass = this.hass;
+  protected getTrackedEntities(): string[] {
+    const automations = this.config.automations ? findAutomations(this.hass, this.config.automations) : [];
+    return [...this.config.entities!.map(entity => entity.entity!), ...automations];
+  }
 
-    if (hass && this.config && this.config.entities) {
-      const existingEntities = this.config.entities.filter(
-        entity => !!entity.entity && !!this.hass.states[entity.entity],
+  protected fetchEvents(): Promise<() => HistoryOrCustomLogEvent[]> | undefined {
+    const config = this.config;
+    const existingEntities = config.entities!.filter(entity => !!entity.entity && !!this.hass.states[entity.entity]);
+    if (existingEntities.length === 0) {
+      return undefined;
+    }
+
+    const startDate = calculateStartDate(config.hours_to_show);
+    const showsHistory = (entity: EntityCardConfig): boolean => entity.show_history ?? config.show_history ?? true;
+
+    const historyConfigs = existingEntities.map(
+      (entity): EntityHistoryConfig => ({
+        attributes: entity.attributes,
+        entity: entity.entity!,
+        entity_name: entity.label,
+        hidden_state_regexp: toHiddenRegex(entity.hidden_state),
+        state_map: toStateMapRegex(entity.state_map),
+        date_format: config.date_format,
+        minimal_duration: entity.minimal_duration ?? config.minimal_duration,
+      }),
+    );
+    const customLogs = existingEntities.map(entity => {
+      const customLogConfig: EntityCustomLogConfig = {
+        entity: entity.entity!,
+        entity_name: entity.label ?? this.hass.states[entity.entity!].attributes.friendly_name,
+        custom_logs: entity.custom_logs === true || false,
+        log_map: toCustomLogMapRegex(entity.custom_log_map),
+      };
+      return getCustomLogsPromise(this.hass, customLogConfig, startDate);
+    });
+
+    return Promise.all([
+      fetchStates(
+        this.hass,
+        existingEntities.filter(showsHistory).map(entity => entity.entity!),
+        startDate,
+      ),
+      Promise.all(customLogs),
+      getAutomationRuns(this.hass, config.automations, startDate),
+    ]).then(([states, logs, automationRuns]) => () => {
+      const histories = existingEntities.map((entity, i) =>
+        showsHistory(entity) ? toHistory(states[entity.entity!] ?? [], this.hass, historyConfigs[i]) : [],
       );
+      let allHistory: HistoryOrCustomLogEvent[] = [...histories, ...logs, automationRuns].flat().sort(byStart);
 
-      if (existingEntities.length > 0) {
-        const startDate = calculateStartDate(this.config.hours_to_show);
-
-        const historyPromises = new Array<Promise<History[]>>();
-        const customLogsPromises = new Array<Promise<CustomLogEvent[]>>();
-        for (const entity of existingEntities) {
-          const entityConfig: EntityHistoryConfig = {
-            attributes: entity.attributes,
-            entity: entity.entity!,
-            entity_name: entity.label,
-            hidden_state_regexp: toHiddenRegex(entity.hidden_state),
-            state_map: toStateMapRegex(entity.state_map),
-            date_format: this.config.date_format,
-            minimal_duration: entity.minimal_duration ?? this.config.minimal_duration,
-            show_history: entity.show_history ?? this.config.show_history ?? true,
-          };
-          const promise = getHistory(this.hass, entityConfig, startDate);
-          historyPromises.push(promise);
-
-          const customLogConfig: EntityCustomLogConfig = {
-            entity: entity.entity!,
-            entity_name: entity.label ?? this.hass.states[entity.entity!].attributes.friendly_name,
-            custom_logs: entity.custom_logs === true || false,
-            log_map: toCustomLogMapRegex(entity.custom_log_map),
-          };
-          const customLogsPromise = getCustomLogsPromise(this.hass, customLogConfig, startDate);
-          customLogsPromises.push(customLogsPromise);
+      existingEntities.forEach((entity, i) => {
+        if (entity.max_items && entity.max_items > 0) {
+          const events = [...histories[i], ...logs[i]].sort(byStart);
+          const dropped = new Set(events.slice(0, -entity.max_items));
+          allHistory = allHistory.filter(event => !dropped.has(event));
         }
+      });
 
-        const automationRuns = getAutomationRuns(this.hass, this.config.automations, startDate);
-
-        Promise.all([...historyPromises, ...customLogsPromises, automationRuns]).then(history => {
-          let allHistory: HistoryOrCustomLogEvent[] = history.flat().sort(byStart);
-
-          existingEntities.forEach((entity, i) => {
-            if (entity.max_items && entity.max_items > 0) {
-              // `history` holds the state changes of each entity, then the custom logs of each entity, then the automation runs.
-              const events = [...history[i], ...history[i + existingEntities.length]].sort(byStart);
-              const dropped = new Set(events.slice(0, -entity.max_items));
-              allHistory = allHistory.filter(event => !dropped.has(event));
-            }
-          });
-
-          if (this.config?.desc) {
-            allHistory = allHistory.reverse();
-          }
-          if (this.config && this.config.max_items && this.config.max_items > 0) {
-            allHistory = allHistory.splice(0, this.config?.max_items);
-          }
-
-          this.history = allHistory;
-
-          this.lastHistoryChanged = new Date();
-        });
+      if (config.desc) {
+        allHistory = allHistory.reverse();
       }
-    }
-  }
-
-  protected shouldUpdate(changedProps: PropertyValues): boolean {
-    if (changedProps.has('history')) {
-      return true;
-    }
-    changedProps.delete('history');
-    return false;
+      if (config.max_items && config.max_items > 0) {
+        allHistory = allHistory.splice(0, config.max_items);
+      }
+      return allHistory;
+    });
   }
 
   protected render(): TemplateResult | void {

@@ -18,7 +18,6 @@ export interface EntityHistoryConfig {
   hidden_state_regexp: Array<HiddenRegExp>;
   minimal_duration?: number;
   state_map?: StateMapRegexp[];
-  show_history: boolean;
 }
 
 export const toHistory = (
@@ -61,24 +60,24 @@ export const toHistory = (
   );
 };
 
-export const getHistory = (
+/** The recorded states by entity id, read with a single request. Entities without any are left out. */
+export const fetchStates = async (
   hass: ExtendedHomeAssistant,
-  config: EntityHistoryConfig,
+  entities: string[],
   startDate: Date,
-): Promise<History[]> => {
-  if (!config.show_history) {
-    return Promise.resolve([]);
+): Promise<Record<string, HassEntity[]>> => {
+  if (entities.length === 0) {
+    return {};
   }
 
   const uri =
     'history/period/' +
     startDate.toISOString() +
     '?filter_entity_id=' +
-    config.entity +
+    [...new Set(entities)].join(',') +
     '&end_time=' +
     new Date().toISOString();
 
-  return hass
-    .callApi<Array<HassEntity[]>>('GET', uri)
-    .then(hassEntityHistory => toHistory(hassEntityHistory[0] || [], hass, config));
+  const response = await hass.callApi<Array<HassEntity[]>>('GET', uri);
+  return Object.fromEntries(response.filter(states => states.length > 0).map(states => [states[0].entity_id, states]));
 };

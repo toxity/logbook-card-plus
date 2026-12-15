@@ -26,12 +26,23 @@ const createCard = (data: Record<string, EntityData>, config: Config): any => {
     states: Object.fromEntries(Object.keys(data).map(id => [id, { entity_id: id, attributes: {} }])),
     formatEntityState: (entity: any) => entity.state,
     callApi: (_method: string, uri: string) => {
-      const [, entity] = uri.match(/entity(?:_id)?=([^&]+)/) ?? [];
-      const { states = [], logs = [] } = data[entity as string];
+      const [, ids] = uri.match(/entity(?:_id)?=([^&]+)/) ?? [];
       return Promise.resolve(
         uri.startsWith('history/')
-          ? [states.map(([at, state]) => ({ entity_id: entity, state, attributes: {}, last_changed: time(at) }))]
-          : logs.map(([at, message]) => ({ when: time(at), name: entity, message, context_service: 'log' })),
+          ? (ids as string).split(',').map(entity =>
+              (data[entity].states ?? []).map(([at, state]) => ({
+                entity_id: entity,
+                state,
+                attributes: {},
+                last_changed: time(at),
+              })),
+            )
+          : (data[ids as string].logs ?? []).map(([at, message]) => ({
+              when: time(at),
+              name: ids,
+              message,
+              context_service: 'log',
+            })),
       );
     },
   };
